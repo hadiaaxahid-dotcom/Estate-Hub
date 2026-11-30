@@ -172,6 +172,13 @@
 .agent-dialog > label small { display: block; margin-top: 5px; color: var(--muted); font-size: 8px; font-weight: 400; }
 .agent-dialog > .button { width: 100%; margin-top: 7px; }
 .agent-dialog > .button:disabled { opacity: .65; cursor: wait; }
+.auth-form label > select { width: 100%; min-height: 43px; margin-top: 7px; padding: 0 34px 0 11px; border: 1px solid #e5e8e2; color: var(--ink); background-color: #fff; font-size: 11px; }
+.agent-cta-actions { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; }
+.agent-signin-link { display: inline-flex; align-items: center; gap: 5px; color: rgba(255,255,255,.82); font-size: 11px; font-weight: 600; }
+.agent-signin-link:hover { color: #fff; }
+@media (max-width: 520px) {
+  .agent-cta-actions { align-items: flex-start; flex-direction: column; gap: 13px; }
+}
 
 html[data-theme="dark"] {
   color-scheme: dark;

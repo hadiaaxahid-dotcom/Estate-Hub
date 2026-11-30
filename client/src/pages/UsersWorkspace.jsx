@@ -58,7 +58,7 @@ export default function UsersWorkspace() {
   return (
     <div className="workspace-page">
       <div className="workspace-heading">
-        <div><span className="section-kicker">The people who make it home</span><h1>Community.</h1><p>Manage visitor and agent accounts. Public signups are always visitors.</p></div>
+        <div><span className="section-kicker">The people who make it home</span><h1>Community.</h1><p>Manage visitor and agent accounts. Agent listings are reviewed before publication.</p></div>
         <button className="button button-dark" onClick={() => { setAgentError(''); setAgentDialogOpen(true); }}><UserPlus size={16} /> Create agent account</button>
       </div>
       {error && <div className="error-banner">{error}</div>}
@@ -72,7 +72,7 @@ export default function UsersWorkspace() {
         <form className="agent-dialog" onSubmit={createAgent} role="dialog" aria-modal="true" aria-labelledby="create-agent-title">
           <div className="agent-dialog-heading"><span className="section-kicker">Admin invitation</span><button type="button" className="plain-icon" aria-label="Close dialog" onClick={() => setAgentDialogOpen(false)}><X size={18} /></button></div>
           <h2 id="create-agent-title">Create an agent account.</h2>
-          <p>Only invited agents can list properties. Share their temporary password securely.</p>
+          <p>Agents can also sign up themselves. Listings still need review before they go public.</p>
           {agentError && <div className="error-banner">{agentError}</div>}
           <label>Full name<input required maxLength={100} value={agentForm.name} onChange={(event) => setAgentForm({ ...agentForm, name: event.target.value })} /></label>
           <label>Email address<input required type="email" autoComplete="email" value={agentForm.email} onChange={(event) => setAgentForm({ ...agentForm, email: event.target.value })} /></label>

@@ -17,8 +17,9 @@ from the backend. The Socket.IO connection uses the signed-in user's JWT.
 
 - Customers can browse properties, save favourites, submit inquiries and view
   their inquiry history.
-- Agents can create and manage listings, update availability and respond to
-  customer inquiries.
+- Visitors and agents can create their own accounts. Agents can create and
+  manage listings, update availability and respond to customer inquiries;
+  listings are reviewed before they are published.
 - Administrators can review listings, manage accounts and view platform
   inquiries.
 

@@ -93,8 +93,8 @@ export default function HomePage() {
       </Reveal>
 
       <Reveal as="section" className="bottom-cta content-width">
-        <div><span className="section-kicker">For local property agents</span><h2>Good people are<br />looking for <em>you.</em></h2><p>Agent accounts are invited by the EstateHub administrator. Already invited? Sign in to manage your listings.</p></div>
-        <Link to="/login" className="button button-light">Agent sign in <ArrowRight size={17} /></Link>
+        <div><span className="section-kicker">For local property agents</span><h2>Good people are<br />looking for <em>you.</em></h2><p>Create an agent account to manage your listings. New properties are reviewed before they go live.</p></div>
+        <div className="agent-cta-actions"><Link to="/register?role=agent" className="button button-light">Create agent account <ArrowRight size={17} /></Link><Link to="/login" className="agent-signin-link">Agent sign in <ArrowUpRight size={16} /></Link></div>
         <span className="cta-decoration"><Building2 size={170} strokeWidth={0.65} /></span>
       </Reveal>
     </main>

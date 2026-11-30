@@ -15,12 +15,20 @@ const publicUser = (user) => ({
 
 exports.register = async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, phone, role: requestedRole } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email and password are required' });
     }
-    if (String(password).length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    if (requestedRole !== undefined && !['user', 'agent'].includes(requestedRole)) {
+      return res.status(400).json({ message: 'Account type must be visitor or agent' });
+    }
+    const minimumPasswordLength = requestedRole === 'agent' ? 8 : 6;
+    if (String(password).length < minimumPasswordLength) {
+      return res.status(400).json({
+        message: requestedRole === 'agent'
+          ? 'Agent password must be at least 8 characters'
+          : 'Password must be at least 6 characters'
+      });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
@@ -32,7 +40,7 @@ exports.register = async (req, res, next) => {
       name: String(name).trim(),
       email: normalizedEmail,
       password,
-      role: 'user',
+      role: requestedRole || 'user',
       phone: phone ? String(phone).trim() : ''
     });
     return res.status(201).json({ ...publicUser(user), token: createToken(user) });

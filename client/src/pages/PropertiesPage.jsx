@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownUp, Bookmark, Copy, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import api, { getErrorMessage } from '../services/api';
@@ -29,38 +29,34 @@ function describeSearch(filters, index) {
   return details.length ? details.join(' · ') : `My search ${index + 1}`;
 }
 
+function getSavedSearchState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('estatehub-saved-searches') || '[]');
+    if (!Array.isArray(saved) || saved.some((item) => !item || typeof item.id !== 'string' || typeof item.name !== 'string' || !item.filters || typeof item.filters !== 'object')) {
+      throw new Error('Saved searches have an invalid format.');
+    }
+    return { items: saved, error: '' };
+  } catch (storageError) {
+    return { items: [], error: `Could not load saved searches: ${storageError.message}` };
+  }
+}
+
 export default function PropertiesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filters, setFilters] = useState(() => filtersFromParams(searchParams));
+  const queryString = searchParams.toString();
+  const filters = useMemo(() => filtersFromParams(new URLSearchParams(queryString)), [queryString]);
+  const requestedPage = Number(searchParams.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const [properties, setProperties] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
-  const [page, setPage] = useState(1);
   const [loadedQuery, setLoadedQuery] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [savedSearches, setSavedSearches] = useState([]);
+  const [savedSearchState, setSavedSearchState] = useState(getSavedSearchState);
+  const savedSearches = savedSearchState.items;
   const [mobileFilters, setMobileFilters] = useState(false);
-  const queryString = searchParams.toString();
   const requestKey = `${JSON.stringify(filters)}:${page}`;
   const loading = loadedQuery !== requestKey;
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('estatehub-saved-searches') || '[]');
-      if (!Array.isArray(saved) || saved.some((item) => !item || typeof item.id !== 'string' || typeof item.name !== 'string' || !item.filters || typeof item.filters !== 'object')) {
-        throw new Error('Saved searches have an invalid format.');
-      }
-      setSavedSearches(saved);
-    } catch (storageError) {
-      setError(`Could not load saved searches: ${storageError.message}`);
-    }
-  }, []);
-
-  useEffect(() => {
-    const nextFilters = filtersFromParams(new URLSearchParams(queryString));
-    setFilters((current) => filterKeys.every((key) => current[key] === nextFilters[key]) ? current : nextFilters);
-    setPage((current) => current === 1 ? current : 1);
-  }, [queryString]);
 
   useEffect(() => {
     let active = true;
@@ -79,22 +75,17 @@ export default function PropertiesPage() {
     setError('');
     setNotice('');
     const nextFilters = { ...filters, [key]: value };
-    setFilters(nextFilters);
     setSearchParams(paramsFromFilters(nextFilters), { replace: true });
-    setPage(1);
   };
   const clear = () => {
     setError('');
     setNotice('');
-    setFilters(initialFilters);
     setSearchParams({});
-    setPage(1);
   };
   const submitSearch = (event) => {
     event.preventDefault();
     setError('');
     setSearchParams(paramsFromFilters(filters), { replace: true });
-    setPage(1);
   };
   const saveSearch = () => {
     setError('');
@@ -107,7 +98,7 @@ export default function PropertiesPage() {
     const nextSavedSearches = [saved, ...savedSearches];
     try {
       localStorage.setItem('estatehub-saved-searches', JSON.stringify(nextSavedSearches));
-      setSavedSearches(nextSavedSearches);
+      setSavedSearchState({ items: nextSavedSearches, error: '' });
       setNotice('Search saved on this device.');
     } catch (storageError) {
       setError(`Could not save this search: ${storageError.message}`);
@@ -120,17 +111,14 @@ export default function PropertiesPage() {
       next[key] = typeof saved.filters[key] === 'string' ? saved.filters[key] : initialFilters[key];
       return next;
     }, {});
-    setFilters(nextFilters);
     setSearchParams(paramsFromFilters(nextFilters));
-    setPage(1);
     setNotice('Saved search loaded.');
     setError('');
   };
   const copySearchLink = async () => {
     setError('');
     setNotice('');
-    const query = paramsFromFilters(filters).toString();
-    const url = `${window.location.origin}${window.location.pathname}${query ? `?${query}` : ''}`;
+    const url = `${window.location.origin}${window.location.pathname}${queryString ? `?${queryString}` : ''}`;
     try {
       await navigator.clipboard.writeText(url);
       setNotice('Search link copied. Share it with anyone.');
@@ -162,12 +150,12 @@ export default function PropertiesPage() {
       <div className="listing-layout">
         <aside className="filter-sidebar">{filterPanel}</aside>
         <section className="listing-results">
-          {error && <div className="error-banner">{error}</div>}
+          {(error || savedSearchState.error) && <div className="error-banner">{error || savedSearchState.error}</div>}
           {notice && <div className="success-banner">{notice}</div>}
           {loading ? <div className="loading-grid">{[1, 2, 3, 4, 5, 6].map((n) => <div className="skeleton-card" key={n} />)}</div>
             : properties.length ? <div className="property-grid">{properties.map((property) => <PropertyCard key={property._id} property={property} />)}</div>
               : <EmptyState title="No homes found just yet" message="Try a different city or clear a few filters to see more places." />}
-          {pagination.pages > 1 && <div className="pagination"><button disabled={page <= 1} onClick={() => { setError(''); setPage(page - 1); }}>Previous</button><span>Page {page} of {pagination.pages}</span><button disabled={page >= pagination.pages} onClick={() => { setError(''); setPage(page + 1); }}>Next</button></div>}
+          {pagination.pages > 1 && <div className="pagination"><button disabled={page <= 1} onClick={() => { setError(''); const params = paramsFromFilters(filters); params.set('page', String(page - 1)); setSearchParams(params); }}>Previous</button><span>Page {page} of {pagination.pages}</span><button disabled={page >= pagination.pages} onClick={() => { setError(''); const params = paramsFromFilters(filters); params.set('page', String(page + 1)); setSearchParams(params); }}>Next</button></div>}
         </section>
       </div>
       {mobileFilters && <div className="mobile-filter-backdrop" onClick={() => setMobileFilters(false)}><div className="mobile-filter-sheet" onClick={(event) => event.stopPropagation()}><button className="sheet-close" onClick={() => setMobileFilters(false)}><X size={20} /></button>{filterPanel}<button className="button button-dark full-button" onClick={() => setMobileFilters(false)}>Show homes</button></div></div>}
