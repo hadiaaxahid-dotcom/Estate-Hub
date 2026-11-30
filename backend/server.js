@@ -26,6 +26,14 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Health / root check
+app.get('/', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'EstateHub API',
+    health: '/api/health'
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'EstateHub API' });
 });

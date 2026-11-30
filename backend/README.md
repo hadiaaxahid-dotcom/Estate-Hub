@@ -12,13 +12,15 @@ Node.js and Express REST API for EstateHub.
    database between the two applications.
 4. Run `npm run dev`.
 
-The API is available at `http://localhost:5000/api`.
+The API is available at `http://localhost:5000/api`. The server root returns
+API status, and `/api/health` is the health-check endpoint.
 
 ## Accounts and sample listings
 
-Public registration always creates a visitor account. Agents are created by an
-administrator from **Dashboard → People → Create agent account**. Public
-requests cannot select an elevated role.
+Visitors and agents can self-register. Public requests cannot select the
+administrator role. Agent listings are reviewed before publication.
+Administrators can also create agent accounts from
+**Dashboard → People → Create agent account**.
 
 To bootstrap the first administrator, set `ADMIN_NAME`, `ADMIN_EMAIL` and a
 strong `ADMIN_PASSWORD` (at least 12 characters) in `backend/.env`, then run
