@@ -23,7 +23,7 @@ export default function NotificationBell() {
       .then(({ data }) => { if (active) setItems(data.filter((item) => visibleNotificationTypes.has(item.type))); })
       .catch((requestError) => { if (active) setError(getErrorMessage(requestError)); });
 
-    const socket = io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000', {
+    const socket = io(import.meta.env.VITE_SOCKET_URL || 'https://estate-hub-8hww.vercel.app', {
       auth: { token: localStorage.getItem('estatehub-token') },
       transports: ['websocket', 'polling'],
     });

@@ -5,13 +5,16 @@ authentication, listings, favourites, inquiries and role-specific dashboards.
 
 ## Run locally
 
-1. Start the backend from `backend/` with `npm run dev`.
+1. Start the backend from `backend/` with `npm run dev` if you need a local API.
 2. From `client/`, run `npm install`.
-3. Copy `.env.example` to `.env` if the API is not at `http://localhost:5000`.
+3. Copy `.env.example` to `.env`; its defaults point to the deployed EstateHub
+   backend. Set both URLs to `http://localhost:5000` to use a local backend.
 4. Run `npm run dev` and open `http://localhost:5173`.
 
-Set `VITE_API_URL` and `VITE_SOCKET_URL` when deploying the client separately
-from the backend. The Socket.IO connection uses the signed-in user's JWT.
+For a Vercel client deployment, set `VITE_API_URL` to
+`https://estate-hub-8hww.vercel.app/api` and `VITE_SOCKET_URL` to
+`https://estate-hub-8hww.vercel.app`, then redeploy. The Socket.IO connection
+uses the signed-in user's JWT.
 
 ## Roles
 
