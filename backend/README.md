@@ -85,8 +85,8 @@ inquiries, agent replies and listing approval/rejection. Notifications are
 persisted and can be retrieved from `GET /api/notifications`; mark them read
 with `PUT /api/notifications/:id/read` or `PUT /api/notifications/read-all`.
 
-## React client
+## Next.js client
 
-The Vite application is in `../client`. Start it with `npm run dev` from that
-directory and use `http://localhost:5173`, which is included in the default
-development CORS origins.
+The Next.js website is in `../client`. Start it with `npm run dev` from that
+directory and use `http://localhost:3000`. Browser API requests are proxied
+through Next.js; the default development CORS origins are used by Socket.IO.

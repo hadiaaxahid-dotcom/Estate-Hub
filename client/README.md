@@ -1,30 +1,33 @@
-# EstateHub React client
+# EstateHub Next.js client
 
-The client is a React SPA built with Vite. It connects to the Express API for
-authentication, listings, favourites, inquiries and role-specific dashboards.
+The website is hosted by Next.js. The existing Express service remains the API
+and is reached through a same-origin Next.js route handler, so browser API
+requests do not need cross-origin CORS access.
 
 ## Run locally
 
-1. Start the backend from `backend/` with `npm run dev` if you need a local API.
-2. From `client/`, run `npm install`.
-3. Copy `.env.example` to `.env`; its defaults point to the deployed EstateHub
-   backend. To use a local backend, set `VITE_API_URL` to
-   `http://localhost:5000/api` and `VITE_SOCKET_URL` to `http://localhost:5000`.
-4. Run `npm run dev` and open `http://localhost:5173`.
+1. Start the Express backend from `backend/` with `npm run dev`.
+2. From `client/`, install dependencies with `npm install`.
+3. Copy `.env.example` to `.env.local`. For a local backend, use:
+   - `BACKEND_URL=http://localhost:5000`
+   - `NEXT_PUBLIC_SOCKET_URL=http://localhost:5000`
+4. Run `npm run dev` from `client/` and open `http://localhost:3000`.
 
-For a Vercel client deployment, set `VITE_API_URL` to
-`https://estate-hub-7z51.vercel.app/api` and `VITE_SOCKET_URL` to
-`https://estate-hub-7z51.vercel.app`, then redeploy. The Socket.IO connection
-uses the signed-in user's JWT.
+## Deploy on Vercel
 
-## Roles
+1. Import the repository into Vercel and set the project Root Directory to
+   `client`. Vercel should detect Next.js automatically.
+2. Set `BACKEND_URL` to the backend origin only, for example
+   `https://estate-hub-sxnm.vercel.app` (do not add `/api`).
+3. Set `NEXT_PUBLIC_SOCKET_URL` to the same backend origin for live
+   notifications.
+4. Deploy the client. API requests use `/api` on the website origin and are
+   forwarded server-side to `BACKEND_URL`.
 
-- Customers can browse properties, save favourites, submit inquiries and view
-  their inquiry history.
-- Visitors and agents can create their own accounts. Agents can create and
-  manage listings, update availability and respond to customer inquiries;
-  listings are reviewed before they are published.
-- Administrators can review listings, manage accounts and view platform
-  inquiries.
+Live Socket.IO notifications still connect directly to the backend. Set
+`CORS_ORIGINS` in the backend deployment to include the website's stable
+production domain. Prefer the Vercel Production Domain or a custom domain over
+deployment-specific preview URLs.
 
-Live notifications arrive through Socket.IO and are also saved in MongoDB.
+The current pages and navigation are kept intact inside the Next.js app so
+existing account, property, and dashboard flows continue to work.

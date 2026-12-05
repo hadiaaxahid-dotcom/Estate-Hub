@@ -15,10 +15,13 @@ const server = http.createServer(app);
 // Middleware
 const configuredOrigins = process.env.CORS_ORIGINS
   ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)
-  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  : ['http://localhost:3000', 'http://127.0.0.1:3000'];
 const allowedOrigins = [...new Set([
   ...configuredOrigins,
-  'https://estate-hub-g8rc.vercel.app'
+  'https://estate-hub-g8rc.vercel.app',
+  'https://estate-hub-l6yu.vercel.app',
+  'https://estate-hub-hxtq.vercel.app',
+  'https://estate-hub-ccny.vercel.app'
 ].map((origin) => origin.replace(/\/+$/, '')))];
 const allowedOriginSet = new Set(allowedOrigins);
 app.use(cors({

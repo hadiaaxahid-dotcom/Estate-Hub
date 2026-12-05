@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import ThemeContext from './themeContext';
+import ThemeContext from './themeContext.js';
 
 function getInitialTheme() {
   const savedTheme = localStorage.getItem('estatehub-theme');
