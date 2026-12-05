@@ -13,12 +13,17 @@ const app = express();
 const server = http.createServer(app);
 
 // Middleware
-const allowedOrigins = process.env.CORS_ORIGINS
+const configuredOrigins = process.env.CORS_ORIGINS
   ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)
   : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+const allowedOrigins = [...new Set([
+  ...configuredOrigins,
+  'https://estate-hub-fcmb.vercel.app'
+].map((origin) => origin.replace(/\/+$/, '')))];
+const allowedOriginSet = new Set(allowedOrigins);
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || allowedOriginSet.has(origin.replace(/\/+$/, ''))) return callback(null, true);
     return callback(new Error('Origin not allowed by CORS'));
   }
 }));

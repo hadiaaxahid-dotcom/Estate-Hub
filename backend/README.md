@@ -14,6 +14,9 @@ Node.js and Express REST API for EstateHub.
 
 The API is available at `http://localhost:5000/api`. The server root returns
 API status, and `/api/health` is the health-check endpoint.
+For production, set `CORS_ORIGINS` to a comma-separated list of frontend
+origins (without paths); the primary EstateHub Vercel frontend is allowed by
+default.
 
 ## Accounts and sample listings
 
