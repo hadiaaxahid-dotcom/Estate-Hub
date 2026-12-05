@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://estate-hub-8hww.vercel.app/api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://estate-hub-7z51.vercel.app/api',
 });
 
 api.interceptors.request.use((config) => {
