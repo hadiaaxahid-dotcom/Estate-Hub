@@ -88,7 +88,11 @@ configuration. Never expose the private key in frontend code.
 Tenants can request a preferred visit date and time from an approved property.
 The assigned agent confirms or declines the request from the inquiries
 workspace. The website connects to Socket.IO on the shared Vercel domain at
-`/socket.io`. Connections are authenticated and joined to a private user room.
+`/socket.io`. The Vercel backend entrypoint exports the HTTP server so the
+Socket.IO upgrade is handled by the function. Add the website's stable
+production origin to `CORS_ORIGINS` in Vercel; preview origins can be added
+when live notifications are needed on previews. Connections are authenticated
+and joined to a private user room.
 Notifications are persisted and can be retrieved from `GET
 /api/notifications`; mark them read with `PUT /api/notifications/:id/read` or
 `PUT /api/notifications/read-all`.
