@@ -408,3 +408,28 @@ html[data-theme="dark"] .listing-utility-button:hover { border-color: #728a76; c
 }
 .account-protected { color: #927d5a; font-size: 8px; font-weight: 700; }
 html[data-theme="dark"] .account-protected { color: #ddc69b; }
+.visit-date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.inquiry-card select,
+.visit-date-fields input { width: 100%; min-height: 39px; margin-top: 7px; padding: 0 10px; border: 1px solid var(--line); color: var(--ink); background: #fdfdfb; font-size: 10px; }
+.visit-request-summary { margin: 12px 0; padding: 12px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; background: #f7f8f5; color: #879188; font-size: 9px; }
+.visit-request-summary b { color: var(--ink); font-size: 10px; }
+.visit-agent-actions { width: min(460px, 100%); margin-left: auto; display: flex; flex-direction: column; gap: 8px; }
+.visit-agent-actions textarea { min-height: 55px; padding: 9px; resize: vertical; border: 1px solid var(--line); color: var(--ink); background: #fff; font: inherit; font-size: 9px; }
+.visit-agent-actions > div { display: flex; justify-content: flex-end; gap: 8px; }
+.visit-agent-actions .button { min-height: 34px; padding: 0 12px; font-size: 9px; }
+.agent-assignment { display: flex; flex-direction: column; gap: 4px; color: #718076; font-size: 8px; font-weight: 700; }
+.agent-assignment select { width: 145px; min-height: 32px; padding: 0 28px 0 8px; font-size: 9px; }
+.status-confirmed { color: #52715a; background: #eaf2e9; }
+.status-declined { color: #9a5d50; background: #f8ece8; }
+html[data-theme="dark"] .visit-request-summary { background: #202c24; color: #aab6ac; }
+html[data-theme="dark"] .visit-request-summary b { color: #e0e9e1; }
+html[data-theme="dark"] .inquiry-card select,
+html[data-theme="dark"] .visit-date-fields input,
+html[data-theme="dark"] .visit-agent-actions textarea { border-color: #425247; color: #d7e2d8; background: #1c2721; }
+html[data-theme="dark"] .status-confirmed { color: #bdd9c0; background: #29382e; }
+html[data-theme="dark"] .status-declined { color: #e2b9ae; background: #3b2b27; }
+@media (max-width: 900px) {
+  .visit-agent-actions { margin-left: 0; }
+  .agent-assignment { width: 100%; }
+  .agent-assignment select { width: 100%; }
+}

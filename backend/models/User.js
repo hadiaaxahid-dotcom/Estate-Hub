@@ -6,7 +6,7 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: [true, 'Name is required'], trim: true, maxlength: 100 },
     email: { type: String, required: [true, 'Email is required'], unique: true, lowercase: true, trim: true, index: true },
     password: { type: String, required: [true, 'Password is required'], minlength: 6, select: false },
-    role: { type: String, enum: ['user', 'agent', 'admin'], default: 'user', lowercase: true, index: true },
+    role: { type: String, enum: ['tenant', 'owner', 'user', 'agent', 'admin'], default: 'tenant', lowercase: true, index: true },
     phone: { type: String, trim: true, maxlength: 30, default: '' },
     profileImage: { type: String, default: '' },
     isActive: { type: Boolean, default: true }

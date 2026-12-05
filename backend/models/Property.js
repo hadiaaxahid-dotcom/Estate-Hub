@@ -17,7 +17,8 @@ const propertySchema = new mongoose.Schema(
     furnishing: { type: String, enum: ['Furnished', 'Unfurnished'], required: true },
     amenities: [{ type: String, trim: true }],
     images: [{ type: String, trim: true }],
-    agent: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+    agent: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
     status: { type: String, enum: ['Pending', 'Approved', 'Rejected', 'Sold', 'Rented'], default: 'Pending', index: true }
   },
   { timestamps: true }

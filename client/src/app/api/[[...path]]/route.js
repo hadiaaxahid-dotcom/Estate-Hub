@@ -1,8 +1,13 @@
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const backendOrigin = () =>
-  (process.env.BACKEND_URL || 'https://estate-hub-sxnm.vercel.app').replace(/\/+$/, '');
+const backendUrl = () => {
+  const bindingUrl = process.env.BACKEND_URL;
+  if (!bindingUrl) {
+    throw new Error('BACKEND_URL service binding is missing. Run this app with `vercel dev` or deploy the Vercel services configuration.');
+  }
+  return new URL(bindingUrl);
+};
 
 async function proxyApiRequest(request) {
   const incomingUrl = new URL(request.url);
@@ -17,7 +22,8 @@ async function proxyApiRequest(request) {
   ].forEach((header) => headers.delete(header));
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
-  const upstream = await fetch(`${backendOrigin()}${incomingUrl.pathname}${incomingUrl.search}`, {
+  const targetUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, backendUrl());
+  const upstream = await fetch(targetUrl, {
     method: request.method,
     headers,
     ...(hasBody ? { body: request.body, duplex: 'half' } : {}),

@@ -5,11 +5,20 @@ import { useAuth } from '../context/useAuth';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
 
+const tenantLinks = [
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/dashboard/favorites', label: 'Saved homes', icon: Heart },
+  { to: '/dashboard/inquiries', label: 'My requests', icon: ClipboardList },
+  { to: '/dashboard/profile', label: 'My profile', icon: Settings },
+];
+
 const menuByRole = {
-  user: [
+  user: tenantLinks,
+  tenant: tenantLinks,
+  owner: [
     { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/dashboard/favorites', label: 'Saved homes', icon: Heart },
-    { to: '/dashboard/inquiries', label: 'My conversations', icon: ClipboardList },
+    { to: '/dashboard/properties', label: 'My properties', icon: House },
+    { to: '/dashboard/properties/new', label: 'List a property', icon: Plus },
     { to: '/dashboard/profile', label: 'My profile', icon: Settings },
   ],
   agent: [
@@ -34,7 +43,7 @@ export default function DashboardLayout() {
   const [drawer, setDrawer] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const links = menuByRole[user?.role] || menuByRole.user;
+  const links = menuByRole[user?.role] || menuByRole.tenant;
   const closeDrawer = () => setDrawer(false);
   const logout = () => { signOut(); navigate('/', { replace: true }); };
 
@@ -45,10 +54,10 @@ export default function DashboardLayout() {
         <div className="dashboard-brand-row"><a href="/" className="brand"><span className="brand-mark">e</span><span>estate<span className="brand-accent">hub</span><small>YOUR PROPERTY SPACE</small></span></a><button className="plain-icon drawer-close" onClick={closeDrawer}><X /></button></div>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="dashboard-nav">{links.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} onClick={closeDrawer}><Icon size={18} /><span>{label}</span>{label === 'Add a property' && <span className="nav-plus">+</span>}</NavLink>)}</nav>
-        {user.role === 'agent' && <div className="sidebar-tip"><span>FOR AGENTS</span><b>Every good home<br />has a story.</b><p>Share yours with the right people.</p></div>}
+        {user.role === 'agent' && <div className="sidebar-tip"><span>FOR AGENTS</span><b>Every good home<br />has a story.</b><p>Look after assigned listings and visit requests.</p></div>}
         <div className="sidebar-bottom">
           <NavLink to="/properties" className="browse-link"><House size={17} /> Browse homes</NavLink>
-          <button className="sidebar-account" onClick={() => navigate('/dashboard/profile')}><span className="avatar">{user.name?.slice(0, 1).toUpperCase()}</span><span><b>{user.name}</b><small>{user.role === 'user' ? 'visitor' : user.role}</small></span><Bell size={16} className="account-bell" /></button>
+          <button className="sidebar-account" onClick={() => navigate('/dashboard/profile')}><span className="avatar">{user.name?.slice(0, 1).toUpperCase()}</span><span><b>{user.name}</b><small>{user.role === 'user' ? 'tenant' : user.role}</small></span><Bell size={16} className="account-bell" /></button>
           <button className="sidebar-logout" onClick={logout}><LogOut size={17} /> Sign out</button>
         </div>
       </aside>

@@ -18,13 +18,18 @@ const protect = async (req, res, next) => {
       return res.status(403).json({ message: 'Account is deactivated' });
     }
     const role = String(req.user.role || '').trim().toLowerCase();
-    if (!['admin', 'agent', 'user'].includes(role)) {
+    if (!['admin', 'agent', 'owner', 'tenant', 'user'].includes(role)) {
       return res.status(403).json({ message: 'Account role is missing or invalid' });
     }
     return next();
   } catch (err) {
     return res.status(401).json({ message: 'Not authorized, invalid token' });
   }
+};
+
+const optionalProtect = (req, res, next) => {
+  if (!req.headers.authorization) return next();
+  return protect(req, res, next);
 };
 
 const authorize = (...roles) => (req, res, next) => {
@@ -34,4 +39,4 @@ const authorize = (...roles) => (req, res, next) => {
   return next();
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, optionalProtect, authorize };

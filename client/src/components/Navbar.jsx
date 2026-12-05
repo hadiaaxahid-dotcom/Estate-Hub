@@ -28,6 +28,7 @@ export default function Navbar() {
         <nav className={`main-nav ${menuOpen ? 'mobile-open' : ''}`}>
           <NavLink to="/" onClick={closeMenu}>Home</NavLink>
           <NavLink to="/properties" onClick={closeMenu}>Find a home</NavLink>
+          {(!user || user.role === 'owner') && <NavLink to={user ? '/dashboard/properties/new' : '/register?role=owner'} onClick={closeMenu}>List your property</NavLink>}
           {user ? (
             <div className="nav-actions">
               <ThemeToggle />

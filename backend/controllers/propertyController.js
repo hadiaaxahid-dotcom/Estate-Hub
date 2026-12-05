@@ -3,6 +3,7 @@ const ImageKit = require('@imagekit/nodejs').default;
 const Property = require('../models/Property');
 const Inquiry = require('../models/Inquiry');
 const User = require('../models/User');
+const { canManageProperty, getManagedPropertyFilter } = require('../utils/propertyAccess');
 const notifyUser = require('../utils/notifyUser');
 
 let imageKitClient;
@@ -88,13 +89,14 @@ exports.getProperties = async (req, res, next) => {
 
 exports.getPropertyById = async (req, res, next) => {
   try {
-    const property = await Property.findById(req.params.id).populate('agent', 'name email phone profileImage');
+    const property = await Property.findById(req.params.id)
+      .populate('agent', 'name email phone profileImage')
+      .populate('owner', 'name email phone');
     if (!property) return res.status(404).json({ message: 'Property not found' });
 
-    const canView = property.status === 'Approved';
-    const isOwner = req.user && String(property.agent._id) === String(req.user.id);
-    const isAdmin = req.user && req.user.role === 'admin';
-    if (!canView && !isOwner && !isAdmin) return res.status(404).json({ message: 'Property not found' });
+    if (property.status !== 'Approved' && !canManageProperty(req.user, property)) {
+      return res.status(404).json({ message: 'Property not found' });
+    }
     return res.json(property);
   } catch (err) {
     return next(err);
@@ -112,16 +114,17 @@ exports.createProperty = async (req, res, next) => {
 
     const body = { ...req.body };
     if (typeof body.amenities === 'string') body.amenities = body.amenities.split(',').map((item) => item.trim()).filter(Boolean);
-    body.agent = req.user.id;
+    body.owner = req.user.role === 'owner' ? req.user.id : null;
+    body.agent = ['agent', 'admin'].includes(req.user.role) ? req.user.id : null;
     body.status = req.user.role === 'admin' ? 'Approved' : 'Pending';
     body.images = images;
     const property = await Property.create(body);
-    if (req.user.role === 'agent') {
+    if (req.user.role !== 'admin') {
       const administrators = await User.find({ role: 'admin', isActive: true }).select('_id');
       await Promise.all(administrators.map((administrator) => notifyUser(req.app.get('io'), {
         user: administrator._id,
         title: 'New property awaiting review',
-        message: `${req.user.name} submitted ${property.title} for review.`,
+        message: `${req.user.name} submitted ${property.title} for review and agent assignment.`,
         type: 'property',
         link: '/dashboard/approvals'
       })));
@@ -137,9 +140,10 @@ exports.updateProperty = async (req, res, next) => {
     const property = await Property.findById(req.params.id);
     if (!property) return res.status(404).json({ message: 'Property not found' });
 
-    if (req.user.role !== 'admin' && String(property.agent) !== String(req.user.id)) {
-      return res.status(403).json({ message: 'You can only update your own listings' });
+    if (!canManageProperty(req.user, property)) {
+      return res.status(403).json({ message: 'You can only update listings you own or manage' });
     }
+    const resubmittedByOwner = req.user.role === 'owner' && property.status === 'Rejected';
     if (req.files && req.files.length) {
       const uploaded = await Promise.all(req.files.map(uploadBuffer));
       property.images = [...property.images, ...uploaded];
@@ -152,10 +156,22 @@ exports.updateProperty = async (req, res, next) => {
           : req.body[key];
       }
     }
-    if (req.user.role !== 'admin' && ['Sold', 'Rented'].includes(req.body.status)) {
+    if (resubmittedByOwner) {
+      property.status = 'Pending';
+    } else if (req.user.role !== 'admin' && ['Sold', 'Rented'].includes(req.body.status)) {
       property.status = req.body.status;
     }
     await property.save();
+    if (resubmittedByOwner) {
+      const administrators = await User.find({ role: 'admin', isActive: true }).select('_id');
+      await Promise.all(administrators.map((administrator) => notifyUser(req.app.get('io'), {
+        user: administrator._id,
+        title: 'Property resubmitted for review',
+        message: `${req.user.name} updated ${property.title} and resubmitted it for review.`,
+        type: 'property',
+        link: '/dashboard/approvals'
+      })));
+    }
     return res.json(property);
   } catch (err) {
     return next(err);
@@ -166,8 +182,8 @@ exports.deleteProperty = async (req, res, next) => {
   try {
     const property = await Property.findById(req.params.id);
     if (!property) return res.status(404).json({ message: 'Property not found' });
-    if (req.user.role !== 'admin' && String(property.agent) !== String(req.user.id)) {
-      return res.status(403).json({ message: 'You can only delete your own listings' });
+    if (!canManageProperty(req.user, property)) {
+      return res.status(403).json({ message: 'You can only delete listings you own or manage' });
     }
     await Promise.all([
       property.deleteOne(),
@@ -181,9 +197,13 @@ exports.deleteProperty = async (req, res, next) => {
 
 exports.getMyProperties = async (req, res, next) => {
   try {
-    const filter = { agent: req.user.id };
+    const filter = getManagedPropertyFilter(req.user);
+    if (!filter) return res.status(403).json({ message: 'Your role cannot manage property listings' });
     if (req.query.status) filter.status = req.query.status;
-    const properties = await Property.find(filter).sort({ createdAt: -1 });
+    const properties = await Property.find(filter)
+      .populate('owner', 'name email phone')
+      .populate('agent', 'name email phone profileImage')
+      .sort({ createdAt: -1 });
     return res.json(properties);
   } catch (err) {
     return next(err);
@@ -192,9 +212,11 @@ exports.getMyProperties = async (req, res, next) => {
 
 exports.getMyPropertyById = async (req, res, next) => {
   try {
-    const filter = { _id: req.params.id };
-    if (req.user.role !== 'admin') filter.agent = req.user.id;
-    const property = await Property.findOne(filter).populate('agent', 'name email phone profileImage');
+    const managedFilter = getManagedPropertyFilter(req.user);
+    if (!managedFilter) return res.status(403).json({ message: 'Your role cannot manage property listings' });
+    const property = await Property.findOne({ _id: req.params.id, ...managedFilter })
+      .populate('owner', 'name email phone')
+      .populate('agent', 'name email phone profileImage');
     if (!property) return res.status(404).json({ message: 'Property not found' });
     return res.json(property);
   } catch (err) {

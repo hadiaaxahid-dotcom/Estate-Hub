@@ -19,13 +19,14 @@ exports.register = async (req, res, next) => {
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email and password are required' });
     }
-    if (requestedRole !== undefined && !['user', 'agent'].includes(requestedRole)) {
-      return res.status(400).json({ message: 'Account type must be visitor or agent' });
+    const role = String(requestedRole || 'tenant').trim().toLowerCase();
+    if (!['tenant', 'owner', 'user', 'agent'].includes(role)) {
+      return res.status(400).json({ message: 'Account type must be tenant, owner, or agent' });
     }
-    const minimumPasswordLength = requestedRole === 'agent' ? 8 : 6;
+    const minimumPasswordLength = role === 'agent' ? 8 : 6;
     if (String(password).length < minimumPasswordLength) {
       return res.status(400).json({
-        message: requestedRole === 'agent'
+        message: role === 'agent'
           ? 'Agent password must be at least 8 characters'
           : 'Password must be at least 6 characters'
       });
@@ -40,7 +41,7 @@ exports.register = async (req, res, next) => {
       name: String(name).trim(),
       email: normalizedEmail,
       password,
-      role: requestedRole || 'user',
+      role,
       phone: phone ? String(phone).trim() : ''
     });
     return res.status(201).json({ ...publicUser(user), token: createToken(user) });

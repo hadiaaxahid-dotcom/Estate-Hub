@@ -38,7 +38,7 @@ export default function PropertyEditorPage() {
   return (
     <div className="editor-page">
       <Link to="/dashboard/properties" className="back-link"><ArrowLeft size={16} /> {user.role === 'admin' ? 'Back to all properties' : 'Back to your listings'}</Link>
-      <div className="workspace-heading"><div><span className="section-kicker">{id ? 'Update your listing' : 'Share a place with possibility'}</span><h1>{id ? 'Edit your property.' : 'Add a property.'}</h1><p>{!id && user.role === 'admin' ? 'Your admin-created listing will be published immediately.' : 'Good details help the right people find their way home.'}</p></div></div>
+      <div className="workspace-heading"><div><span className="section-kicker">{id ? 'Update your listing' : 'Share a place with possibility'}</span><h1>{id ? 'Edit your property.' : 'Add a property.'}</h1><p>{!id && user.role === 'admin' ? 'Your admin-created listing will be published immediately.' : !id && user.role === 'owner' ? 'EstateHub reviews your listing and assigns an agent before it goes public.' : 'Submit the property details for review before it goes public.'}</p></div></div>
       {error && <div className="error-banner">{error}</div>}
       <PropertyForm initialValue={property} onSubmit={save} busy={busy} />
     </div>

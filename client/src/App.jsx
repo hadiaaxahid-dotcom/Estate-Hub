@@ -48,19 +48,21 @@ export default function App() {
           <Route path="/dashboard" element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>
               <Route index element={<DashboardHome />} />
-              <Route path="inquiries" element={<InquiriesWorkspace />} />
               <Route path="profile" element={<ProfilePage />} />
-              <Route element={<ProtectedRoute roles={['user']} />}>
+              <Route element={<ProtectedRoute roles={['tenant', 'user']} />}>
                 <Route path="favorites" element={<FavoritesPage />} />
               </Route>
-              <Route element={<ProtectedRoute roles={['agent', 'admin']} />}>
+              <Route element={<ProtectedRoute roles={['owner', 'agent', 'admin']} />}>
                 <Route path="properties" element={<PropertiesWorkspace />} />
               </Route>
-              <Route element={<ProtectedRoute roles={['agent', 'admin']} />}>
+              <Route element={<ProtectedRoute roles={['owner', 'agent', 'admin']} />}>
                 <Route path="properties/new" element={<PropertyEditorPage />} />
               </Route>
-              <Route element={<ProtectedRoute roles={['agent']} />}>
+              <Route element={<ProtectedRoute roles={['owner', 'agent']} />}>
                 <Route path="properties/:id/edit" element={<PropertyEditorPage />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={['tenant', 'user', 'agent', 'admin']} />}>
+                <Route path="inquiries" element={<InquiriesWorkspace />} />
               </Route>
               <Route element={<ProtectedRoute roles={['admin']} />}>
                 <Route path="approvals" element={<PropertiesWorkspace />} />

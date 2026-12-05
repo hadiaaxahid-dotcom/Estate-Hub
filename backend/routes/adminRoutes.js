@@ -8,6 +8,7 @@ const {
   updateUserStatus,
   deleteUser,
   getProperties,
+  assignPropertyAgent,
   approveProperty,
   rejectProperty,
   deleteProperty,
@@ -22,6 +23,7 @@ router.post('/agents', createAgent);
 router.put('/users/:id/status', updateUserStatus);
 router.delete('/users/:id', deleteUser);
 router.get('/properties', getProperties);
+router.put('/properties/:id/assign-agent', assignPropertyAgent);
 router.put('/properties/:id/approve', approveProperty);
 router.put('/properties/:id/reject', rejectProperty);
 router.delete('/properties/:id', deleteProperty);

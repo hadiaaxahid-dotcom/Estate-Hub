@@ -23,9 +23,10 @@ export default function NotificationBell() {
       .then(({ data }) => { if (active) setItems(data.filter((item) => visibleNotificationTypes.has(item.type))); })
       .catch((requestError) => { if (active) setError(getErrorMessage(requestError)); });
 
-    const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'https://estate-hub-sxnm.vercel.app', {
+    const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || window.location.origin, {
+      path: '/socket.io',
       auth: { token: localStorage.getItem('estatehub-token') },
-      transports: ['websocket', 'polling'],
+      transports: ['websocket'],
     });
     socket.on('notification:new', (notification) => {
       if (!visibleNotificationTypes.has(notification.type)) return;

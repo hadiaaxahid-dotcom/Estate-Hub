@@ -16,13 +16,7 @@ const server = http.createServer(app);
 const configuredOrigins = process.env.CORS_ORIGINS
   ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)
   : ['http://localhost:3000', 'http://127.0.0.1:3000'];
-const allowedOrigins = [...new Set([
-  ...configuredOrigins,
-  'https://estate-hub-g8rc.vercel.app',
-  'https://estate-hub-l6yu.vercel.app',
-  'https://estate-hub-hxtq.vercel.app',
-  'https://estate-hub-ccny.vercel.app'
-].map((origin) => origin.replace(/\/+$/, '')))];
+const allowedOrigins = [...new Set(configuredOrigins.map((origin) => origin.replace(/\/+$/, '')))];
 const allowedOriginSet = new Set(allowedOrigins);
 app.use(cors({
   origin: (origin, callback) => {
@@ -106,6 +100,7 @@ io.use(async (socket, next) => {
   try {
     const token = socket.handshake.auth && socket.handshake.auth.token;
     if (!token) return next(new Error('Authentication required'));
+    await ensureDB();
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id);
     if (!user || !user.isActive) return next(new Error('Account is unavailable'));

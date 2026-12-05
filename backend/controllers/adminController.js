@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Property = require('../models/Property');
 const Inquiry = require('../models/Inquiry');
@@ -6,7 +7,8 @@ const notifyUser = require('../utils/notifyUser');
 exports.getDashboard = async (_req, res, next) => {
   try {
     const [
-      users,
+      tenants,
+      owners,
       agents,
       properties,
       approvedProperties,
@@ -14,7 +16,8 @@ exports.getDashboard = async (_req, res, next) => {
       rejectedProperties,
       inquiries
     ] = await Promise.all([
-      User.countDocuments({ role: 'user' }),
+      User.countDocuments({ role: { $in: ['tenant', 'user'] } }),
+      User.countDocuments({ role: 'owner' }),
       User.countDocuments({ role: 'agent' }),
       Property.countDocuments(),
       Property.countDocuments({ status: 'Approved' }),
@@ -23,7 +26,8 @@ exports.getDashboard = async (_req, res, next) => {
       Inquiry.countDocuments()
     ]);
     return res.json({
-      totalUsers: users,
+      totalTenants: tenants,
+      totalOwners: owners,
       totalAgents: agents,
       totalProperties: properties,
       approvedProperties,
@@ -39,7 +43,14 @@ exports.getDashboard = async (_req, res, next) => {
 exports.getUsers = async (req, res, next) => {
   try {
     const role = req.query.role;
-    const filter = role && ['user', 'agent', 'admin'].includes(role) ? { role } : {};
+    const roleFilters = {
+      tenant: { role: { $in: ['tenant', 'user'] } },
+      user: { role: 'user' },
+      owner: { role: 'owner' },
+      agent: { role: 'agent' },
+      admin: { role: 'admin' }
+    };
+    const filter = roleFilters[role] || {};
     if (req.query.search) {
       const search = String(req.query.search).trim();
       filter.$or = [
@@ -122,6 +133,7 @@ exports.getProperties = async (_req, res, next) => {
   try {
     const properties = await Property.find()
       .populate('agent', 'name email phone')
+      .populate('owner', 'name email phone')
       .sort({ createdAt: -1 });
     return res.json(properties);
   } catch (err) {
@@ -129,10 +141,62 @@ exports.getProperties = async (_req, res, next) => {
   }
 };
 
+exports.assignPropertyAgent = async (req, res, next) => {
+  try {
+    if (typeof req.body.agentId !== 'string' || !mongoose.isValidObjectId(req.body.agentId)) {
+      return res.status(400).json({ message: 'A valid agent ID is required' });
+    }
+    const property = await Property.findById(req.params.id);
+    if (!property) return res.status(404).json({ message: 'Property not found' });
+
+    const agent = await User.findOne({
+      _id: req.body.agentId,
+      role: 'agent',
+      isActive: true
+    });
+    if (!agent) return res.status(400).json({ message: 'Choose an active agent account' });
+
+    const alreadyAssigned = String(property.agent || '') === String(agent._id);
+    property.agent = agent._id;
+    await property.save();
+
+    if (!alreadyAssigned) {
+      await notifyUser(req.app.get('io'), {
+        user: agent._id,
+        title: 'A property was assigned to you',
+        message: `${property.title} is now in your listing workspace.`,
+        type: 'property',
+        link: '/dashboard/properties'
+      });
+      if (property.owner) {
+        await notifyUser(req.app.get('io'), {
+          user: property.owner,
+          title: 'An agent has been assigned',
+          message: `${agent.name} will manage ${property.title}.`,
+          type: 'property',
+          link: '/dashboard/properties'
+        });
+      }
+    }
+
+    const updated = await Property.findById(property._id)
+      .populate('agent', 'name email phone')
+      .populate('owner', 'name email phone');
+    return res.json(updated);
+  } catch (err) {
+    return next(err);
+  }
+};
+
 exports.approveProperty = async (req, res, next) => {
   try {
-    const property = await Property.findByIdAndUpdate(req.params.id, { status: 'Approved' }, { new: true, runValidators: true });
+    const property = await Property.findById(req.params.id);
     if (!property) return res.status(404).json({ message: 'Property not found' });
+    if (!property.agent) return res.status(409).json({ message: 'Assign an agent before approving this listing' });
+    const agent = await User.findOne({ _id: property.agent, role: 'agent', isActive: true });
+    if (!agent) return res.status(409).json({ message: 'Assign an active agent before approving this listing' });
+    property.status = 'Approved';
+    await property.save();
     await notifyUser(req.app.get('io'), {
       user: property.agent,
       title: 'Listing approved',
@@ -140,6 +204,15 @@ exports.approveProperty = async (req, res, next) => {
       type: 'property',
       link: '/dashboard/properties'
     });
+    if (property.owner) {
+      await notifyUser(req.app.get('io'), {
+        user: property.owner,
+        title: 'Your property is now listed',
+        message: `${property.title} has been approved and is visible to tenants.`,
+        type: 'property',
+        link: '/dashboard/properties'
+      });
+    }
     return res.json(property);
   } catch (err) {
     return next(err);
@@ -148,15 +221,28 @@ exports.approveProperty = async (req, res, next) => {
 
 exports.rejectProperty = async (req, res, next) => {
   try {
-    const property = await Property.findByIdAndUpdate(req.params.id, { status: 'Rejected' }, { new: true, runValidators: true });
+    const property = await Property.findById(req.params.id);
     if (!property) return res.status(404).json({ message: 'Property not found' });
-    await notifyUser(req.app.get('io'), {
-      user: property.agent,
-      title: 'Listing needs attention',
-      message: `${property.title} was not approved. Review the listing in your dashboard.`,
-      type: 'property',
-      link: '/dashboard/properties'
-    });
+    property.status = 'Rejected';
+    await property.save();
+    if (property.agent) {
+      await notifyUser(req.app.get('io'), {
+        user: property.agent,
+        title: 'Listing needs attention',
+        message: `${property.title} was not approved. Review the listing in your dashboard.`,
+        type: 'property',
+        link: '/dashboard/properties'
+      });
+    }
+    if (property.owner) {
+      await notifyUser(req.app.get('io'), {
+        user: property.owner,
+        title: 'Your listing needs attention',
+        message: `${property.title} was not approved. Update it from your property workspace.`,
+        type: 'property',
+        link: '/dashboard/properties'
+      });
+    }
     return res.json(property);
   } catch (err) {
     return next(err);

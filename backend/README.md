@@ -14,14 +14,19 @@ Node.js and Express REST API for EstateHub.
 
 The API is available at `http://localhost:5000/api`. The server root returns
 API status, and `/api/health` is the health-check endpoint.
-For production, set `CORS_ORIGINS` to a comma-separated list of frontend
-origins (without paths); the primary EstateHub Vercel frontend is allowed by
-default.
+For production, set `CORS_ORIGINS` to a comma-separated list of website
+origins (without paths), including the Vercel Production Domain or custom
+domain. The backend defaults to localhost origins only. The client API uses a
+server-side service binding; this CORS setting is needed for browser Socket.IO
+connections.
 
 ## Accounts and sample listings
 
-Visitors and agents can self-register. Public requests cannot select the
-administrator role. Agent listings are reviewed before publication.
+Tenants, property owners, and agents can self-register; existing `user`
+accounts continue to work as tenants. Public requests cannot select the
+administrator role. Owners can submit listings, and an administrator assigns
+an active agent before approving an owner listing. Agents can manage only
+listings assigned to them.
 Administrators can also create agent accounts from
 **Dashboard → People → Create agent account**.
 
@@ -52,6 +57,7 @@ database, its patient logins will also be deleted.
 - `POST /api/auth/reset-password`
 - `GET /api/properties`
 - `GET /api/properties/:id`
+- `GET /api/properties/mine`
 - `POST /api/properties`
 - `PUT /api/properties/:id`
 - `DELETE /api/properties/:id`
@@ -67,6 +73,7 @@ database, its patient logins will also be deleted.
 - `GET /api/admin/agents`
 - `POST /api/admin/agents` (administrator only)
 - `GET /api/admin/properties`
+- `PUT /api/admin/properties/:id/assign-agent`
 - `PUT /api/admin/properties/:id/approve`
 - `PUT /api/admin/properties/:id/reject`
 
@@ -78,15 +85,17 @@ configuration. Never expose the private key in frontend code.
 
 ## Live notifications
 
-Connect to the Socket.IO server at the backend origin with
-`auth: { token: "<JWT>" }`. Connections are authenticated and joined to a
-private user room. The `notification:new` event is emitted for new property
-inquiries, agent replies and listing approval/rejection. Notifications are
-persisted and can be retrieved from `GET /api/notifications`; mark them read
-with `PUT /api/notifications/:id/read` or `PUT /api/notifications/read-all`.
+Tenants can request a preferred visit date and time from an approved property.
+The assigned agent confirms or declines the request from the inquiries
+workspace. The website connects to Socket.IO on the shared Vercel domain at
+`/socket.io`. Connections are authenticated and joined to a private user room.
+Notifications are persisted and can be retrieved from `GET
+/api/notifications`; mark them read with `PUT /api/notifications/:id/read` or
+`PUT /api/notifications/read-all`.
 
 ## Next.js client
 
-The Next.js website is in `../client`. Start it with `npm run dev` from that
-directory and use `http://localhost:3000`. Browser API requests are proxied
-through Next.js; the default development CORS origins are used by Socket.IO.
+The Next.js website is in `../client`. For local multi-service routing, run
+`vercel dev` from the repository root. To run it separately with the backend,
+use `npm run dev` in each service directory and set the client localhost
+variables from `client/.env.example`.

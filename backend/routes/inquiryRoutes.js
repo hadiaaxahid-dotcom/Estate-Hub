@@ -9,8 +9,8 @@ const {
 } = require('../controllers/inquiryController');
 
 router.use(protect);
-router.post('/', authorize('user', 'agent', 'admin'), createInquiry);
-router.get('/my', getMyInquiries);
+router.post('/', authorize('tenant', 'user'), createInquiry);
+router.get('/my', authorize('tenant', 'user'), getMyInquiries);
 router.get('/agent', authorize('agent', 'admin'), getAgentInquiries);
 router.put('/:id/respond', authorize('agent', 'admin'), respondToInquiry);
 
