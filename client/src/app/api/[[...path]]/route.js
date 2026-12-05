@@ -10,46 +10,56 @@ const backendUrl = () => {
 };
 
 async function proxyApiRequest(request) {
-  const incomingUrl = new URL(request.url);
-  const headers = new Headers(request.headers);
-  [
-    'connection',
-    'content-length',
-    'expect',
-    'host',
-    'origin',
-    'transfer-encoding',
-  ].forEach((header) => headers.delete(header));
+  try {
+    const incomingUrl = new URL(request.url);
+    const headers = new Headers(request.headers);
+    [
+      'connection',
+      'content-length',
+      'expect',
+      'host',
+      'origin',
+      'transfer-encoding',
+    ].forEach((header) => headers.delete(header));
 
-  const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
-  const targetUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, backendUrl());
-  const upstream = await fetch(targetUrl, {
-    method: request.method,
-    headers,
-    ...(hasBody ? { body: request.body, duplex: 'half' } : {}),
-    cache: 'no-store',
-    redirect: 'manual',
-  });
+    const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+    const targetUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, backendUrl());
+    const upstream = await fetch(targetUrl, {
+      method: request.method,
+      headers,
+      ...(hasBody ? { body: request.body, duplex: 'half' } : {}),
+      cache: 'no-store',
+      redirect: 'manual',
+    });
 
-  const responseHeaders = new Headers(upstream.headers);
-  [
-    'connection',
-    'content-encoding',
-    'content-length',
-    'keep-alive',
-    'transfer-encoding',
-    'upgrade',
-  ].forEach((header) => responseHeaders.delete(header));
+    const responseHeaders = new Headers(upstream.headers);
+    [
+      'connection',
+      'content-encoding',
+      'content-length',
+      'keep-alive',
+      'transfer-encoding',
+      'upgrade',
+    ].forEach((header) => responseHeaders.delete(header));
 
-  const hasResponseBody = request.method !== 'HEAD'
-    && upstream.status !== 204
-    && upstream.status !== 304;
-  const responseBody = hasResponseBody ? await upstream.arrayBuffer() : null;
+    const hasResponseBody = request.method !== 'HEAD'
+      && upstream.status !== 204
+      && upstream.status !== 304;
+    const responseBody = hasResponseBody ? await upstream.arrayBuffer() : null;
 
-  return new Response(responseBody, {
-    status: upstream.status,
-    headers: responseHeaders,
-  });
+    return new Response(responseBody, {
+      status: upstream.status,
+      headers: responseHeaders,
+    });
+  } catch (error) {
+    const bindingMissing = !process.env.BACKEND_URL;
+    console.error('EstateHub backend proxy failed', error);
+    return Response.json({
+      message: bindingMissing
+        ? 'Backend service binding is missing. Deploy from the repository root and verify the client service binding to backend.'
+        : 'The backend service could not be reached. Check the backend service deployment and runtime logs.',
+    }, { status: bindingMissing ? 503 : 502 });
+  }
 }
 
 export {
